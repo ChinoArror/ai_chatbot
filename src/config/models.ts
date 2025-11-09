@@ -119,8 +119,39 @@ export const getModelById = (id: string): ModelConfig | undefined => {
 
 // 获取默认模型
 export const getDefaultModel = (): ModelConfig => {
-  const defaultModelId = getEnvVar('VITE_DEFAULT_MODEL') || 'gpt-3.5-turbo';
-  return getModelById(defaultModelId) || getAllModels()[0];
+  const availableModels = getAvailableModels();
+
+  if (availableModels.length > 0) {
+    const defaultModelId = getEnvVar('VITE_DEFAULT_MODEL');
+    const matchedModel = defaultModelId
+      ? availableModels.find(model => model.id === defaultModelId)
+      : undefined;
+
+    return matchedModel || availableModels[0];
+  }
+
+  // 当所有提供商都被禁用或缺少密钥时，提供一个兜底配置
+  const fallbackApiKey =
+    getEnvVar('VITE_API_KEY') ||
+    getEnvVar('VITE_OPENAI_TOKEN') ||
+    '';
+  const fallbackBaseUrl =
+    getEnvVar('VITE_API_BASE_URL') ||
+    getEnvVar('VITE_OPENAI_BASE_URL') ||
+    'https://api.openai.com/v1';
+  const fallbackModel =
+    getEnvVar('VITE_MODEL') ||
+    getEnvVar('VITE_DEFAULT_MODEL') ||
+    'gpt-3.5-turbo';
+
+  return {
+    id: 'fallback',
+    name: 'Fallback Model',
+    provider: 'openai',
+    apiKey: fallbackApiKey,
+    baseURL: fallbackBaseUrl,
+    modelName: fallbackModel
+  };
 };
 
 // 检查模型是否可用（提供商启用且有API密钥）
